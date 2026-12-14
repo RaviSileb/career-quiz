@@ -118,3 +118,56 @@ career_quiz/
 ## 📝 Licence
 
 Soukromý projekt.
+
+---
+
+## Technické informace
+
+_Doplněno při auditu dokumentace 2026-12-14 (automaticky ověřeno ze stromu repozitáře, jazyků a workflow). Původní text výše zůstal zachován._
+
+- **Repozitář:** [RaviSileb/career-quiz](https://github.com/RaviSileb/career-quiz) · viditelnost PUBLIC · poslední push 2026-02-13
+- **Jazyky:** Python 499512 B, HTML 66100 B, CSS 3868 B, Dockerfile 358 B
+- **Velikost:** 27 souborů · 6 commitů (včetně datových snapshotů, pokud jde o datový repo)
+- **CI:** žádný GitHub Actions workflow v repu
+
+### Struktura
+
+```text
+.dockerignore
+.gitignore
+Dockerfile
+README.md
+RELEASE_NOTES.md
+app.py
+docker-compose.yml
+init_data.py
+init_data_part2.py
+init_db.py
+models.py
+requirements.txt
+static
+templates
+```
+
+### Build a spuštění
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+```
+Spuštění: hlavní vstupní skript/modul dle struktury níže (u GitHub Actions nástrojů přes workflow).
+```bash
+docker compose up --build
+```
+
+### Testy
+
+V tomto repozitáři nebyly nalezeny automatické testy. Ověření je zatím ruční, případně přes GitHub Actions workflow níže. Nové testy doplňuj přednostně na fixture datech.
+
+### Konfigurace a bezpečnost
+
+Tajné hodnoty (API klíče, hesla, signing) nikdy nepatří do gitu — používej proměnné prostředí, `.env` mimo repo (vzor `.env.example`, pokud existuje), GitHub Secrets v CI a na Androidu Android Keystore. Konkrétní proměnné hledej v konfiguračních souborech repa.
+
+### Související repozitáře
+
+Přehled všech repozitářů účtů IvarBeIis a RaviSileb, srovnání vývoje a kuchařka: [RaviSileb/seznam_repo](https://github.com/RaviSileb/seznam_repo).
