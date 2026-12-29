@@ -7,7 +7,7 @@
     {{ 'Upravit otázku #' ~ question.id if question else 'Nová otázka' }}
 </h2>
 
-<form method="POST" id="questionForm">
+<form method="POST" id="questionForm"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="card mb-4">
         <div class="card-body">
             <div class="mb-3">

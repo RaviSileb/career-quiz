@@ -78,14 +78,14 @@ python app.py
 Přístup na `/admin/login` s výchozími přihlašovacími údaji:
 
 - **Uživatel:** `admin`
-- **Heslo:** `admin123`
+- **Heslo:** proměnná `ADMIN_PASSWORD`; pokud chybí, vygeneruje se a vypíše při `python init_db.py` (v Dockeru `docker compose logs`)
 
 Admin umožňuje:
 - Správu kategorií a otázek (CRUD, filtrování podle části/typu/kategorie)
 - Nastavení počtu otázek pro Část 1 a Část 2
 - Přehled výsledků kvízů
 
-> ⚠️ V produkci změňte heslo a `SECRET_KEY` v Dockerfile.
+> Databáze z verzí s heslem `admin123` si po přihlášení vynutí jeho změnu. `SECRET_KEY` lze nastavit proměnnou, jinak se vygeneruje do `instance/secret_key`.
 
 ## 📁 Struktura projektu
 

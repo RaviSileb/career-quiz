@@ -9,6 +9,7 @@ Dvoudílný kvíz:
 import os
 import json
 import random
+import secrets
 from datetime import datetime
 from functools import wraps
 
@@ -20,6 +21,8 @@ from flask_login import (
     LoginManager, login_user, logout_user, login_required, current_user,
 )
 
+from flask_wtf.csrf import CSRFProtect
+
 from models import (
     db, QUESTION_TYPES, AdminUser, Category, Position,
     Question, Answer, AnswerScore, AnswerPositionScore,
@@ -30,12 +33,36 @@ from models import (
 #  App factory
 # ══════════════════════════════════════════
 
+# Published in this repository's history, so they must never sign a session.
+KNOWN_SECRET_KEYS = {'dev-secret-key-2024', 'change-me-in-production-2024'}
+
+
+def load_secret_key(instance_path):
+    """Return SECRET_KEY from the environment or a random key shared by all workers."""
+    value = os.environ.get('SECRET_KEY', '')
+    if value and value not in KNOWN_SECRET_KEYS:
+        return value
+    os.makedirs(instance_path, exist_ok=True)
+    path = os.path.join(instance_path, 'secret_key')
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        with open(path, encoding='utf-8') as f:
+            return f.read().strip()
+    key = secrets.token_urlsafe(48)
+    with os.fdopen(fd, 'w', encoding='utf-8') as f:
+        f.write(key)
+    return key
+
+
 app = Flask(__name__)
-app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev-secret-key-2024')
+app.config['SECRET_KEY'] = load_secret_key(app.instance_path)
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///career_quiz.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db.init_app(app)
+CSRFProtect(app)
 
 login_manager = LoginManager(app)
 login_manager.login_view = 'admin_login'
@@ -46,6 +73,14 @@ login_manager.login_message_category = 'warning'
 @login_manager.user_loader
 def load_user(user_id):
     return AdminUser.query.get(int(user_id))
+
+
+@app.before_request
+def force_default_password_change():
+    """Databases created by older versions still hold the published default password."""
+    if session.get('must_change_password') and request.endpoint not in (
+            'admin_password', 'admin_logout', 'static'):
+        return redirect(url_for('admin_password'))
 
 
 # ══════════════════════════════════════════
@@ -411,6 +446,7 @@ def admin_login():
         user = AdminUser.query.filter_by(username=request.form.get('username')).first()
         if user and user.check_password(request.form.get('password')):
             login_user(user)
+            session['must_change_password'] = request.form.get('password') == 'admin123'
             flash('Přihlášení úspěšné.', 'success')
             return redirect(url_for('admin_dashboard'))
         flash('Neplatné přihlašovací údaje.', 'danger')
@@ -799,11 +835,12 @@ def admin_password():
             flash('Staré heslo není správné.', 'danger')
         elif new != confirm:
             flash('Nová hesla se neshodují.', 'danger')
-        elif len(new) < 6:
-            flash('Heslo musí mít alespoň 6 znaků.', 'danger')
+        elif len(new) < 12:
+            flash('Heslo musí mít alespoň 12 znaků.', 'danger')
         else:
             current_user.set_password(new)
             db.session.commit()
+            session.pop('must_change_password', None)
             flash('Heslo bylo změněno.', 'success')
             return redirect(url_for('admin_dashboard'))
 
@@ -815,4 +852,4 @@ def admin_password():
 # ══════════════════════════════════════════
 
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=os.environ.get('FLASK_DEBUG') == '1', host='127.0.0.1', port=5000)
