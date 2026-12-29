@@ -2,7 +2,7 @@
 init_db.py – Inicializace databáze pro dvoudílný kariérní kvíz.
 
 Vytvoří tabulky, naplní:
-  • admin účet (admin / admin123)
+  • admin účet (admin / ADMIN_PASSWORD, jinak náhodné heslo vypsané do logu)
   • 11 kategorií
   • 88 pozic
   • 135 Part-1 otázek (kariérní směr) s AnswerScore
@@ -13,6 +13,7 @@ Vytvoří tabulky, naplní:
 import os
 import sys
 import json
+import secrets
 
 from app import app
 from models import (
@@ -36,10 +37,13 @@ def init_database():
 
         # ── Admin ──
         admin = AdminUser(username='admin')
-        admin.set_password('admin123')
+        password = os.environ.get('ADMIN_PASSWORD') or secrets.token_urlsafe(16)
+        admin.set_password(password)
         db.session.add(admin)
         db.session.flush()
         print('✓ Admin účet vytvořen')
+        if not os.environ.get('ADMIN_PASSWORD'):
+            print(f'  Vygenerované heslo: {password}')
 
         # ── Výchozí nastavení ──
         for key, val in [('part1_count', '40'), ('part2_count', '40')]:

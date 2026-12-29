@@ -12,6 +12,5 @@ EXPOSE 5000
 
 ENV FLASK_APP=app.py
 ENV FLASK_ENV=production
-ENV SECRET_KEY=change-me-in-production-2024
 
 CMD ["sh", "-c", "python init_db.py && gunicorn --bind 0.0.0.0:5000 --workers 2 --timeout 120 app:app"]

@@ -5,7 +5,9 @@ services:
     ports:
       - "8080:5000"
     environment:
-      - SECRET_KEY=change-me-in-production-2024
+      # Prázdné hodnoty = náhodný klíč v instance/ a náhodné heslo vypsané do logu
+      - SECRET_KEY=${SECRET_KEY:-}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
     volumes:
       - quiz_data:/app/instance
     restart: unless-stopped

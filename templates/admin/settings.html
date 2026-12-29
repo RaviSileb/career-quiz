@@ -4,7 +4,7 @@
 {% block content %}
 <h2 class="mb-4"><i class="bi bi-sliders"></i> Nastavení kvízu</h2>
 
-<form method="POST">
+<form method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="row g-4 mb-4">
         <div class="col-md-6">
             <div class="card h-100">
