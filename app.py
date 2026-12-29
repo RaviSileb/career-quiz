@@ -10,6 +10,7 @@ import os
 import json
 import random
 import secrets
+import tempfile
 from datetime import datetime
 from functools import wraps
 
@@ -44,14 +45,21 @@ def load_secret_key(instance_path):
         return value
     os.makedirs(instance_path, exist_ok=True)
     path = os.path.join(instance_path, 'secret_key')
-    try:
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    except FileExistsError:
-        with open(path, encoding='utf-8') as f:
-            return f.read().strip()
-    key = secrets.token_urlsafe(48)
-    with os.fdopen(fd, 'w', encoding='utf-8') as f:
-        f.write(key)
+    if not os.path.exists(path):
+        # Publish a complete file in one step; the first worker wins, the others read its key.
+        fd, tmp = tempfile.mkstemp(dir=instance_path)
+        try:
+            with os.fdopen(fd, 'w', encoding='utf-8') as f:
+                f.write(secrets.token_urlsafe(48))
+            os.link(tmp, path)
+        except FileExistsError:
+            pass
+        finally:
+            os.unlink(tmp)
+    with open(path, encoding='utf-8') as f:
+        key = f.read().strip()
+    if not key:
+        raise RuntimeError(f'{path} is empty; delete it and restart to generate a new key')
     return key
 
 
@@ -78,8 +86,8 @@ def load_user(user_id):
 @app.before_request
 def force_default_password_change():
     """Databases created by older versions still hold the published default password."""
-    if session.get('must_change_password') and request.endpoint not in (
-            'admin_password', 'admin_logout', 'static'):
+    if (current_user.is_authenticated and session.get('must_change_password')
+            and request.endpoint not in ('admin_password', 'admin_logout', 'static')):
         return redirect(url_for('admin_password'))
 
 
@@ -457,6 +465,7 @@ def admin_login():
 @login_required
 def admin_logout():
     logout_user()
+    session.pop('must_change_password', None)
     flash('Odhlášení úspěšné.', 'info')
     return redirect(url_for('index'))
 
